@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0f14">
+<title>URIEL · لوحة التحكم</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --bg-2: #101823;
+    --card: rgba(16, 21, 28, 0.78);
+    --card-2: rgba(28, 36, 46, 0.72);
+    --text: #e8eef6;
+    --muted: #93a1b1;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --accent: #49c3ff;
+    --accent-2: #7c5cff;
+    --accent-text: #04121d;
+    --ok: #3fd18a;
+    --danger: #ff6b6b;
+    --shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    position: relative;
+  }
+  /* The page photo. It is a plain relative path so it works wherever the
+     page is served from; if the file is missing the --bg colour stays and
+     the page reads exactly as it did without it. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image: url("bg.jpg");
+    background-size: cover;
+    background-position: center 18%;
+    background-repeat: no-repeat;
+    background-color: var(--bg);
+  }
+  /* The scrim, in two layers: a radial one that is heaviest exactly where the
+     card sits, so the text keeps its contrast, and a light wash over the whole
+     photo so the tower and the figure still read at the edges. Both follow the
+     theme. */
+  .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(125% 70% at 50% 44%, rgba(6, 10, 16, 0.62) 0%, rgba(6, 10, 16, 0.3) 58%, rgba(6, 10, 16, 0.04) 100%);
+  }
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(6, 10, 16, 0.08) 0%, rgba(6, 10, 16, 0.18) 50%, rgba(6, 10, 16, 0.42) 100%);
+  }
+  body.is-light .backdrop::before {
+    background: radial-gradient(125% 68% at 50% 44%, rgba(252, 253, 255, 0.74) 0%, rgba(248, 250, 253, 0.5) 58%, rgba(238, 242, 247, 0.16) 100%);
+  }
+  body.is-light .backdrop::after {
+    background: linear-gradient(180deg, rgba(238, 242, 247, 0.2) 0%, rgba(238, 242, 247, 0.36) 50%, rgba(238, 242, 247, 0.62) 100%);
+  }
+  .glow {
+    position: fixed;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-a { background: var(--accent); top: -140px; right: -120px; }
+  .glow-b { background: var(--accent-2); bottom: -160px; left: -140px; opacity: 0.16; }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 430px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 6px);
+    box-shadow: var(--shadow);
+    padding: 24px 20px 18px;
+    backdrop-filter: blur(18px) saturate(1.1);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  }
+
+  /* ---- brand ---- */
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .mark {
+    width: 54px;
+    height: 54px;
+    border-radius: 17px;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 26px rgba(73, 195, 255, 0.28);
+    letter-spacing: 0;
+  }
+  .brand-lines { text-align: center; line-height: 1.15; }
+  .b1 { display: block; font-size: 27px; letter-spacing: 0.5px; }
+  .b2 { display: block; font-size: 19px; color: var(--muted); margin-top: 3px; }
+  .tagline {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    letter-spacing: 0.2px;
+  }
+
+  /* ---- tabs ---- */
+  .tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 18px 0 4px;
+    padding: 4px;
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .tab-ink {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    right: 4px;
+    width: calc(50% - 8px);
+    border-radius: 11px;
+    background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    opacity: 0.2;
+    border: 1px solid var(--line);
+    transition: right 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+    pointer-events: none;
+  }
+  .tabs.is-admin .tab-ink { right: calc(50% + 4px); }
+  .tab {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    padding: 10px 8px;
+    border-radius: 11px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  .tab.is-on { color: var(--text); }
+
+  /* ---- panels ---- */
+  .panel { padding-top: 16px; }
+  .panel[hidden] { display: none; }
+  h1 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    text-align: center;
+  }
+  .hint {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 16px;
+  }
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 2px 7px;
+  }
+  .field { position: relative; }
+  .field input {
+    width: 100%;
+    background: var(--bg-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 15px 16px;
+    font-size: 17.5px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-indent: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    direction: ltr;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    font-family: inherit;
+  }
+  .field input::placeholder { color: var(--muted); opacity: 0.6; font-weight: 500; }
+  .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(73, 195, 255, 0.16);
+  }
+  .field input[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.14);
+  }
+  .meter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 2px 0;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+  .meter .ready { color: var(--ok); font-weight: 600; }
+
+  .error {
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 10px 2px 0;
+    white-space: pre-line;
+  }
+  .error[hidden] { display: none; }
+
+  /* ---- buttons ---- */
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 15px 16px;
+    border: 0;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--accent-text);
+    background: linear-gradient(140deg, var(--accent), var(--accent-2));
+    box-shadow: 0 10px 24px rgba(73, 195, 255, 0.22);
+    transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:active { transform: scale(0.985); }
+  .btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+  .btn.primary { margin-top: 16px; }
+  .btn.ghost {
+    background: var(--card-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    box-shadow: none;
+    font-weight: 600;
+  }
+  .btn.ghost:active { border-color: var(--line-strong); }
+  .btn.danger {
+    background: rgba(255, 107, 107, 0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255, 107, 107, 0.32);
+    box-shadow: none;
+    font-weight: 600;
+  }
+  .btn.danger.armed {
+    background: var(--danger);
+    color: #1a0505;
+    border-color: var(--danger);
+  }
+  .btn .ico { font-size: 16px; opacity: 0.9; }
+
+  /* ---- admin ---- */
+  .sect {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 2px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.4px;
+  }
+  .sect::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .grid-3 .btn { padding: 13px 6px; font-size: 13px; gap: 5px; }
+  .note {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    margin: 0 0 4px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .note .dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .foot {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11.5px;
+    margin: 18px 0 0;
+    opacity: 0.85;
+  }
+
+  /* ---- sent state ---- */
+  .sent-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(5, 8, 12, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .sent-wrap[hidden] { display: none; }
+  .sent-card {
+    width: 100%;
+    max-width: 330px;
+    text-align: center;
+    background: var(--bg-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 22px;
+    padding: 26px 22px 20px;
+    box-shadow: var(--shadow);
+    animation: pop 0.24s ease-out;
+  }
+  @keyframes pop {
+    from { transform: scale(0.94); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .tick {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 30px;
+    color: var(--ok);
+    border: 2px solid var(--ok);
+    box-shadow: 0 0 0 8px rgba(63, 209, 138, 0.09);
+  }
+  .sent-card h2 { font-size: 18px; margin: 0 0 6px; }
+  .sent-card p { color: var(--muted); font-size: 13.5px; margin: 0 0 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+
+  <main class="shell">
+    <header class="brand">
+      <div class="mark" aria-hidden="true">U</div>
+      <div class="brand-lines">
+        <span class="b1">𝐔𝐫𝐢𝐞𝐥</span>
+        <span class="b2">𝑼𝒓𝒊𝒆𝒍</span>
+      </div>
+      <p class="tagline">إدارة أرقام واتساب من تليجرام</p>
+    </header>
+
+    <nav class="tabs" id="tabs" role="tablist">
+      <span class="tab-ink" aria-hidden="true"></span>
+      <button class="tab is-on" id="tab-add" type="button" role="tab" aria-selected="true" aria-controls="panel-add">إضافة رقم</button>
+      <button class="tab" id="tab-admin" type="button" role="tab" aria-selected="false" aria-controls="panel-admin">لوحة الأدمن</button>
+    </nav>
+
+    <section class="panel" id="panel-add" role="tabpanel" aria-labelledby="tab-add">
+      <h1>ربط رقم جديد</h1>
+      <p class="hint">اكتب الرقم مع كود الدولة، من غير + ومن غير صفر في الأول.</p>
+      <form id="form" novalidate>
+        <label for="number">رقم الواتساب</label>
+        <div class="field">
+          <input id="number" name="number" type="tel" inputmode="numeric" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" dir="ltr" placeholder="201234567890">
+        </div>
+        <div class="meter">
+          <span id="count" dir="ltr">0 / 15</span>
+          <span id="ready" class="ready" hidden>جاهز للإرسال ✓</span>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit" id="submit">إرسال الرقم</button>
+      </form>
+    </section>
+
+    <section class="panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <p class="note">
+        <span class="dot" aria-hidden="true"></span>
+        <span>كل زرار هنا بيبعت أمر للبوت، والرد بيوصلك في المحادثة. مفيش بيانات بتتقري من الصفحة.</span>
+      </p>
+
+      <div class="sect">نظرة عامة</div>
+      <div class="grid-2">
+        <button class="btn ghost" type="button" data-command="status">
+          <span class="ico" aria-hidden="true">◎</span>
+          <span>حالة الأرقام</span>
+        </button>
+        <button class="btn ghost" type="button" data-command="panel">
+          <span class="ico" aria-hidden="true">▤</span>
+          <span>فتح اللوحة</span>
+        </button>
+      </div>
+
+      <div class="sect">رقم مستهدف</div>
+      <label for="target">الرقم بكود الدولة</label>
+      <div class="field">
+        <input id="target" name="target" type="tel" inputmode="numeric" autocomplete="off"
+               autocapitalize="off" spellcheck="false" dir="ltr" placeholder="201234567890">
+      </div>
+      <p class="error" id="admin-error" role="alert" hidden></p>
+      <div class="grid-3">
+        <button class="btn ghost" type="button" data-command="info">معلومات</button>
+        <button class="btn ghost" type="button" data-command="reconnect">إعادة ربط</button>
+        <button class="btn ghost" type="button" data-command="logout">خروج</button>
+      </div>
+      <div class="sect">منطقة الخطر</div>
+      <button class="btn danger" type="button" id="remove" data-command="remove">
+        <span class="ico" aria-hidden="true">✕</span>
+        <span id="remove-label">حذف الرقم</span>
+      </button>
+    </section>
+
+    <p class="foot" id="foot">كود الربط بيوصلك في نفس المحادثة على تليجرام.</p>
+  </main>
+
+  <div class="sent-wrap" id="sent" hidden>
+    <div class="sent-card">
+      <div class="tick" aria-hidden="true">✓</div>
+      <h2 id="sent-title">تم الإرسال</h2>
+      <p id="sent-note">ارجع للمحادثة، الرد جاي هناك دلوقتي.</p>
+      <button class="btn ghost" type="button" id="close">إغلاق</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  var insideTelegram = Boolean(tg && (tg.initData !== undefined || tg.platform));
+
+  var tabs = document.getElementById('tabs');
+  var tabAdd = document.getElementById('tab-add');
+  var tabAdmin = document.getElementById('tab-admin');
+  var panelAdd = document.getElementById('panel-add');
+  var panelAdmin = document.getElementById('panel-admin');
+  var foot = document.getElementById('foot');
+
+  var form = document.getElementById('form');
+  var input = document.getElementById('number');
+  var errorBox = document.getElementById('error');
+  var submit = document.getElementById('submit');
+  var count = document.getElementById('count');
+  var ready = document.getElementById('ready');
+
+  var target = document.getElementById('target');
+  var adminError = document.getElementById('admin-error');
+  var removeBtn = document.getElementById('remove');
+  var removeLabel = document.getElementById('remove-label');
+
+  var sent = document.getElementById('sent');
+  var sentTitle = document.getElementById('sent-title');
+  var sentNote = document.getElementById('sent-note');
+  var closeBtn = document.getElementById('close');
+
+  var FOOT_ADD = 'كود الربط بيوصلك في نفس المحادثة على تليجرام.';
+  var FOOT_ADMIN = 'الأوامر بتتنفذ لو حسابك من ضمن أدمن البوت.';
+
+  // ---- theme ---------------------------------------------------------------
+  function applyTheme() {
+    var p = (tg && tg.themeParams) || {};
+    var root = document.documentElement;
+    // Borders and shadows have no theme key, so they follow the scheme. The
+    // surfaces below them still come from themeParams when the client sends it.
+    var light = Boolean(tg && tg.colorScheme === 'light');
+    document.body.classList.toggle('is-light', light);
+    if (light) {
+      root.style.setProperty('--bg', '#eef2f7');
+      root.style.setProperty('--bg-2', '#ffffff');
+      root.style.setProperty('--card', 'rgba(255, 255, 255, 0.9)');
+      root.style.setProperty('--card-2', '#eef2f7');
+      root.style.setProperty('--text', '#111a24');
+      root.style.setProperty('--muted', '#5c6b7c');
+      root.style.setProperty('--accent-text', '#ffffff');
+      root.style.setProperty('--line', 'rgba(12, 24, 38, 0.10)');
+      root.style.setProperty('--line-strong', 'rgba(12, 24, 38, 0.20)');
+      root.style.setProperty('--shadow', '0 18px 50px rgba(20, 35, 55, 0.16)');
+    }
+    var map = {
+      bg_color: '--bg',
+      secondary_bg_color: '--card',
+      text_color: '--text',
+      hint_color: '--muted',
+      button_color: '--accent',
+      button_text_color: '--accent-text',
+      destructive_text_color: '--danger',
+      section_bg_color: '--card-2'
+    };
+    for (var key in map) {
+      if (Object.prototype.hasOwnProperty.call(map, key) && p[key]) {
+        root.style.setProperty(map[key], p[key]);
+      }
+    }
+  }
+
+  // ---- tabs ----------------------------------------------------------------
+  function selectTab(which) {
+    var admin = which === 'admin';
+    tabs.classList.toggle('is-admin', admin);
+    tabAdd.classList.toggle('is-on', !admin);
+    tabAdmin.classList.toggle('is-on', admin);
+    tabAdd.setAttribute('aria-selected', admin ? 'false' : 'true');
+    tabAdmin.setAttribute('aria-selected', admin ? 'true' : 'false');
+    panelAdd.hidden = admin;
+    panelAdmin.hidden = !admin;
+    foot.textContent = admin ? FOOT_ADMIN : FOOT_ADD;
+    if (admin) {
+      if (!insideTelegram) target.focus();
+    } else {
+      if (!insideTelegram) input.focus();
+    }
+  }
+
+  tabAdd.addEventListener('click', function () { selectTab('add'); });
+  tabAdmin.addEventListener('click', function () { selectTab('admin'); });
+
+  // ---- shared --------------------------------------------------------------
+  function showError(box, field, message) {
+    box.textContent = message;
+    box.hidden = false;
+    if (field) field.setAttribute('aria-invalid', 'true');
+  }
+
+  function clearError(box, field) {
+    box.textContent = '';
+    box.hidden = true;
+    if (field) field.removeAttribute('aria-invalid');
+  }
+
+  function digitsOnly(value) {
+    return String(value || '').replace(/[^0-9]/g, '');
+  }
+
+  // Same rules the bot applies: digits only, country code included, 10 to 15
+  // digits, and never a leading zero.
+  function reasonFor(number) {
+    if (!number) return 'اكتب الرقم الأول.';
+    if (number.charAt(0) === '0') return 'شيل الصفر اللي في الأول، واكتب كود الدولة بدل منه.\nمثال: 201234567890';
+    if (number.length < 10) return 'الرقم ناقص: لازم ١٠ أرقام على الأقل مع كود الدولة.';
+    if (number.length > 15) return 'الرقم طويل: أقصى حاجة ١٥ رقم مع كود الدولة.';
+    return '';
+  }
+
+  function canSend() {
+    return Boolean(tg && typeof tg.sendData === 'function');
+  }
+
+  function showSent(title, note) {
+    sentTitle.textContent = title;
+    sentNote.textContent = note;
+    sent.hidden = false;
+  }
+
+  // The only channel back to the bot. Telegram delivers this text to the bot as
+  // a message carrying web_app_data; nothing else leaves the page.
+  function sendPayload(payload, title, note) {
+    if (!canSend()) {
+      showError(errorBox, input, 'الصفحة دي لازم تتفتح من جوه تليجرام.');
+      return false;
+    }
+    try {
+      tg.sendData(JSON.stringify(payload));
+    } catch (err) {
+      showError(errorBox, input, 'الإرسال ماقدرش يكمل. اقفل الصفحة وافتحها تاني من زرار Add number.');
+      return false;
+    }
+    showSent(title, note);
+    try { tg.expand(); } catch (err) { /* nothing to do */ }
+    return true;
+  }
+
+  // ---- add number ----------------------------------------------------------
+  function paintMeter() {
+    var digits = digitsOnly(input.value).length;
+    count.textContent = digits + ' / 15';
+    ready.hidden = Boolean(reasonFor(digitsOnly(input.value))) || digits === 0;
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    clearError(errorBox, input);
+    var number = digitsOnly(input.value);
+    input.value = number;
+    var reason = reasonFor(number);
+    if (reason) {
+      showError(errorBox, input, reason);
+      input.focus();
+      return;
+    }
+    submit.disabled = true;
+    var ok = sendPayload({ number: number }, 'تم إرسال الرقم', 'ارجع للمحادثة، كود الربط جاي هناك دلوقتي.');
+    if (!ok) submit.disabled = false;
+  });
+
+  input.addEventListener('input', function () {
+    if (!errorBox.hidden) clearError(errorBox, input);
+    paintMeter();
+  });
+
+  // ---- admin commands ------------------------------------------------------
+  var CONFIRM_MS = 5000;
+  var armTimer = null;
+
+  function targetNumber() {
+    var number = digitsOnly(target.value);
+    if (number.length < 8 || number.length > 15) {
+      showError(adminError, target, 'اكتب الرقم كامل بكود الدولة (٨ لـ ١٥ رقم) الأول.');
+      target.focus();
+      return null;
+    }
+    clearError(adminError, target);
+    return number;
+  }
+
+  function disarm() {
+    if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+    removeBtn.classList.remove('armed');
+    removeLabel.textContent = 'حذف الرقم';
+  }
+
+  function runCommand(name, button) {
+    var payload = { type: 'command', command: name };
+    var titles = {
+      status: 'تم طلب الحالة',
+      panel: 'تم فتح اللوحة',
+      info: 'تم طلب المعلومات',
+      reconnect: 'تم طلب إعادة الربط',
+      logout: 'تم تسجيل الخروج',
+      remove: 'تم طلب الحذف'
+    };
+    var notes = {
+      status: 'الأرقام وحالاتها جاية في المحادثة.',
+      panel: 'اللوحة بزرارها جاية في المحادثة.',
+      info: 'بيانات الرقم جاية في المحادثة.',
+      reconnect: 'كود الربط الجديد جاي في المحادثة.',
+      logout: 'النتيجة جاية في المحادثة.',
+      remove: 'البوت هيسألك تأكيد الحذف في المحادثة، الحذف مش بيحصل من هنا.'
+    };
+    if (name === 'info' || name === 'reconnect' || name === 'logout' || name === 'remove') {
+      var number = targetNumber();
+      if (!number) return;
+      payload.number = number;
+    }
+    if (button) button.disabled = true;
+    var ok = sendPayload(payload, titles[name] || 'تم الإرسال', notes[name] || 'الرد جاي في المحادثة.');
+    if (!ok && button) button.disabled = false;
+  }
+
+  var commandButtons = document.querySelectorAll('[data-command]');
+  for (var i = 0; i < commandButtons.length; i += 1) {
+    commandButtons[i].addEventListener('click', function (event) {
+      var button = event.currentTarget;
+      var name = button.getAttribute('data-command');
+      if (name === 'remove') {
+        if (!targetNumber()) return;
+        if (!button.classList.contains('armed')) {
+          // Two taps: the first one only arms the button, so a stray tap on a
+          // phone never sends a removal.
+          button.classList.add('armed');
+          removeLabel.textContent = 'اضغط تاني للتأكيد';
+          if (armTimer) clearTimeout(armTimer);
+          armTimer = setTimeout(disarm, CONFIRM_MS);
+          return;
+        }
+        disarm();
+      }
+      runCommand(name, button);
+    });
+  }
+
+  target.addEventListener('input', function () {
+    if (!adminError.hidden) clearError(adminError, target);
+    disarm();
+  });
+
+  // ---- boot ----------------------------------------------------------------
+  closeBtn.addEventListener('click', function () {
+    sent.hidden = true;
+    try { if (tg && typeof tg.close === 'function') tg.close(); } catch (err) { /* nothing to do */ }
+  });
+
+  applyTheme();
+  paintMeter();
+
+  if (tg) {
+    try { tg.ready(); } catch (err) { /* nothing to do */ }
+    try { tg.expand(); } catch (err) { /* nothing to do */ }
+    try { tg.setHeaderColor('secondary_bg_color'); } catch (err) { /* older clients */ }
+    try { tg.setBackgroundColor('bg_color'); } catch (err) { /* older clients */ }
+    try { tg.onEvent('themeChanged', applyTheme); } catch (err) { /* older clients */ }
+  }
+
+  if (!insideTelegram) {
+    showError(errorBox, input, 'الصفحة دي بتشتغل من جوه تليجرام بس. افتح البوت واضغط Add number.');
+    submit.disabled = true;
+  } else {
+    input.focus();
+  }
+})();
+</script>
+</body>
+</html>
